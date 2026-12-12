@@ -15,6 +15,9 @@ interface ImportMetaEnv {
   VITE_APP_PORTAL_URL: string;
   VITE_APP_AI_BACKEND: string;
 
+  // Absolute origin of the Postgres design API. Empty uses the Vite `/api` proxy.
+  VITE_APP_DATABASE_API_URL: string;
+
   VITE_APP_FIREBASE_CONFIG: string;
 
   // whether to disable live reload / HMR. Usuaully what you want to do when

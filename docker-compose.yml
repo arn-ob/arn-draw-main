@@ -4,7 +4,7 @@ services:
       context: .
       args:
         - NODE_ENV=development
-    container_name: excalidraw
+    container_name: arn-draw
     ports:
       - "3000:80"
     restart: on-failure
@@ -13,12 +13,60 @@ services:
       disable: true
     environment:
       - NODE_ENV=development
+    depends_on:
+      api:
+        condition: service_healthy
     volumes:
       - ./:/opt/node_app/app:delegated
       - ./package.json:/opt/node_app/package.json
       - ./pnpm-lock.yaml:/opt/node_app/pnpm-lock.yaml
       - ./pnpm-workspace.yaml:/opt/node_app/pnpm-workspace.yaml
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - notused:/opt/node_app/app/node_modules
+
+  api:
+    build:
+      context: ./server
+    container_name: arn-draw-api
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/arn_draw
+      HOST: 0.0.0.0
+      PORT: 3010
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3010/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  postgres:
+    image: postgres:16
+    container_name: arn-draw-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: arn_draw
+    ports:
+      - "5432:5432"
+    restart: on-failure
+    volumes:
+      - arn_draw_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d arn_draw"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   notused:
+  arn_draw_pg:

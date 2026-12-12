@@ -129,6 +129,7 @@ import {
   LocalData,
   localStorageQuotaExceededAtom,
 } from "./data/LocalData";
+import { DesignStore, loadStoredDesign } from "./data/designStore";
 import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
@@ -235,11 +236,12 @@ const initializeScene = async (opts: {
 
   let scene: Omit<
     RestoredDataState,
-    // we're not storing files in the scene database/localStorage, and instead
-    // fetch them async from a different store
+    // image bytes for a local scene still come from IndexedDB; a design
+    // loaded from Postgres includes its files here
     "files"
   > & {
     scrollToContent?: boolean;
+    files?: BinaryFiles;
   } = {
     elements: restoreElements(localDataState?.elements, null, {
       repairBindings: true,
@@ -323,6 +325,28 @@ const initializeScene = async (opts: {
           },
         },
         isExternalScene,
+      };
+    }
+  }
+
+  if (!isExternalScene && !roomLinkData) {
+    const storedDesign = await loadStoredDesign();
+    if (storedDesign.status === "remote") {
+      scene = {
+        elements: restoreElements(storedDesign.elements, null, {
+          repairBindings: true,
+          deleteInvisibleElements: true,
+        }),
+        appState: restoreAppState(
+          storedDesign.appState,
+          localDataState?.appState,
+        ),
+        files: storedDesign.files,
+      };
+    } else if (storedDesign.status === "empty") {
+      scene = {
+        elements: [],
+        appState: restoreAppState(localDataState?.appState, null),
       };
     }
   }
@@ -564,6 +588,7 @@ const ExcalidrawWrapper = () => {
     }
 
     initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
+      DesignStore.markReady();
       loadImages(data, /* isInitialLoad */ true);
       initialStatePromiseRef.current.promise.resolve(data.scene);
     });
@@ -663,11 +688,13 @@ const ExcalidrawWrapper = () => {
 
     const onUnload = () => {
       LocalData.flushSave();
+      DesignStore.flushSave();
     };
 
     const visibilityChange = (event: FocusEvent | Event) => {
       if (event.type === EVENT.BLUR || document.hidden) {
         LocalData.flushSave();
+        DesignStore.flushSave();
       }
       if (
         event.type === EVENT.VISIBILITY_CHANGE ||
@@ -698,6 +725,7 @@ const ExcalidrawWrapper = () => {
   useEffect(() => {
     const unloadHandler = (event: BeforeUnloadEvent) => {
       LocalData.flushSave();
+      DesignStore.flushSave();
 
       if (
         excalidrawAPI &&
@@ -727,6 +755,8 @@ const ExcalidrawWrapper = () => {
   ) => {
     if (collabAPI?.isCollaborating()) {
       collabAPI.syncElements(elements);
+    } else {
+      DesignStore.save(elements, appState, files);
     }
 
     // this check is redundant, but since this is a hot path, it's best

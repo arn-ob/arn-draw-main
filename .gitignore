@@ -1,5 +1,6 @@
 .DS_Store
 .env.development.local
+server/.env
 .env.local
 .env.production.local
 .env.test.local

@@ -78,6 +78,7 @@
     "build": "pnpm --dir excalidraw-app build",
     "build:preview": "pnpm --dir excalidraw-app build:preview",
     "start": "pnpm --dir excalidraw-app start",
+    "start:db": "pnpm --dir server start",
     "start:production": "pnpm --dir excalidraw-app start:production",
     "start:example": "pnpm build:packages && pnpm --dir examples/with-script-in-browser start",
     "test:all": "pnpm test:typecheck && pnpm test:code && pnpm test:other && pnpm test:app --watch=false",

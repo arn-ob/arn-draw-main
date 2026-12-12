@@ -46,6 +46,8 @@ export const STORAGE_KEYS = {
 
   IDB_LIBRARY: "excalidraw-library",
   IDB_TTD_CHATS: "excalidraw-ttd-chats",
+  DESIGN_ID: "arn-draw-design-id",
+  DESIGN_DIRTY: "arn-draw-design-dirty",
 
   // do not use apart from migrations
   __LEGACY_LOCAL_STORAGE_LIBRARY: "excalidraw-library",
